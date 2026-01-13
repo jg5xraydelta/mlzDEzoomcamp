@@ -1,6 +1,7 @@
 import pandas as pd
 from sqlalchemy import create_engine
 from tqdm.auto import tqdm
+import click
 
 dtype = {
     "VendorID": "Int64",
@@ -26,26 +27,28 @@ parse_dates = [
     "tpep_dropoff_datetime"
 ]
 
-def run():
-    pg_user = 'root'
-    pg_pass = 'root'
-    pg_host = 'localhost'
-    pg_port = '5432'
-    pg_db = 'ny_taxi'
+@click.command()
+@click.option("--pg-user", default="root", help="Postgres user")
+@click.option("--pg-pass", default="root", help="Postgres password")
+@click.option("--pg-host", default="localhost", help="Postgres host")
+@click.option("--pg-port", default=5432, type=int, help="Postgres port")
+@click.option("--pg-db", default="ny_taxi", help="Postgres database")
+@click.option("--year", default=2021, type=int, help="Data year")
+@click.option("--month", default=1, type=int, help="Data month (1-12)")
+@click.option("--chunksize", default=100000, type=int, help="Number of rows per chunk")
+@click.option("--table", "target_table", default="yellow_taxi_data", help="Target table name")
 
-    year = 2021
-    month = 1
-
-    chunksize = 100000
-    target_table = 'yellow_taxi_data'
+def run(pg_user, pg_pass, pg_host, pg_port, pg_db, year, month, chunksize, target_table):
+    """Ingest NY taxi data into Postgres in chunks."""
 
     url = 'https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow/'
+    # quick check download small sample to inspect schema
     df = pd.read_csv(url + f'yellow_tripdata_{year}-{month:02d}.csv.gz', nrows=100)
 
-    engine = create_engine('postgresql://root:root@localhost:5432/ny_taxi')
+    engine = create_engine(f'postgresql://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{pg_db}')
 
     df_iter = pd.read_csv(
-        url+'yellow_tripdata_2021-01.csv.gz',
+        url + f'yellow_tripdata_{year}-{month:02d}.csv.gz',
         dtype=dtype,
         parse_dates=parse_dates,
         iterator=True,

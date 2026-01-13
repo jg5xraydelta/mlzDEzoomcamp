@@ -1,0 +1,10 @@
+uv run python ingest_data.py \
+ --pg-user=root \
+ --pg-pass=root \
+ --pg-host=localhost \
+ --pg-port=5432 \
+ --pg-db=ny_taxi \
+ --year=2021 \
+ --month=1 \
+ --chunksize=50000 \
+ --table=yellow_taxi_data
